@@ -2,7 +2,7 @@
 
 import argparse
 import lib.semantic_search as ss
-from lib.chunked_embedding import ChunkedSemanticSearch
+from lib.chunked_embedding import ChunkedSemanticSearch, search_chunked_command
 
 CHUNK_LIMIT = 200
 CHUNK_SIZE = 4
@@ -35,7 +35,11 @@ def main():
     semantic_chunk_parser.add_argument("--max-chunk-size", type=int, nargs='?', default=CHUNK_SIZE, help="Tunable max chunk size")
     semantic_chunk_parser.add_argument("--overlap", type=int, nargs='?', default=0, help="Tunable overlap size")
 
-    chunk_emb_parser = subparsers.add_parser("embed_chunks", help="chunk embedding")
+    subparsers.add_parser("embed_chunks", help="chunk embedding")
+
+    search_chunk_parser = subparsers.add_parser("search_chunked", help="search in chunked text")
+    search_chunk_parser.add_argument("query", type=str, help="Query that is beeing looked for")
+    search_chunk_parser.add_argument("--limit", type=int, nargs='?', default=5, help="Tunable limit size")
 
     args = parser.parse_args()
 
@@ -69,6 +73,8 @@ def main():
             c = ChunkedSemanticSearch()
             embeddings = c.load_or_create_chunk_embeddings(text)
             print(f"Generated {len(embeddings)} chunked embeddings")
+        case "search_chunked":
+            search_chunked_command(args.query, args.limit)
         case _:
             parser.print_help()
 

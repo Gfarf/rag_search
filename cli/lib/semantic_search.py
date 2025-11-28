@@ -11,7 +11,7 @@ DEFAULT_LIMIT = 5
 class SemanticSearch:
 
     def __init__(self, model_name = 'all-MiniLM-L6-v2'):
-        self.model = SentenceTransformer('all-MiniLM-L6-v2', device="cpu")
+        self.model = SentenceTransformer('all-MiniLM-L6-v2')
         self.embeddings = None
         self.documents = None
         self.document_map = {}
