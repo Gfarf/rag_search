@@ -80,12 +80,15 @@ def weighted_command(query:str, limit: int, alpha:float):
         
 def rrf_search_command(query, k, limit):
     h = HybridSearch(load_movies())
-    res = h.rrf_search(query, k, limit)        
+    return h.rrf_search(query, k, limit)
+
+def print_rrf_search(res):      
     count = 1
     for _, item in res.items():
         print(f'{count}. {item["document"]["title"]}')
         print(f"RRF Score: {item["rrf_score"]:.3f}")
         print(f"BM25 RANK: {item["key_rank"]:.3f}, Semantic RANK: {item["chunk_rank"]:.3f}")
+        print(f"LLM Score: {item.get("llm_score", "")}")
         print(item["document"]["description"][:100])
         print()
         count += 1

@@ -94,6 +94,8 @@ class InvertedIndex:
         token = full_tokenization(term)
         if len(token) > 1:
             raise Exception("get_tf accepts only one token at a time")
+        if len(token) < 1:
+            return 0
         return self.term_frequencies[doc_id][token[0]]
     
     def get_bm25_tf(self, doc_id: int, term: str, k1: float = BM25_K1, b: float = BM25_B) -> float:
@@ -114,6 +116,8 @@ class InvertedIndex:
         if len(token) > 1:
             print("too many arguments")
             raise Exception
+        if len(token) < 1:
+            return 0.0
         doc_count = len(self.docmap)
         term_doc_count = len(self.index[token[0]])
         return math.log((doc_count - term_doc_count + 0.5) / (term_doc_count + 0.5) + 1)

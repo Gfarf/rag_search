@@ -2,6 +2,18 @@ import os
 from dotenv import load_dotenv
 from google import genai
 
+def start_llm(query:str) -> str:
+    load_dotenv()
+    api_key = os.environ.get("GEMINI_API_KEY")   
+
+    client = genai.Client(api_key=api_key)
+    res = client.models.generate_content(
+        model='gemini-2.0-flash-001', 
+        contents=query,
+        )
+    return res.text
+
+
 def main():
 
     load_dotenv()
