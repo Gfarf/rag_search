@@ -53,3 +53,22 @@ def full_tokenization(enter: str) -> list:
     result = remove_stop_word(result)
     result = stemming(result)
     return result
+
+def min_max_normalization(nums: list[float|str]) -> list[float]:
+    if len(nums) == 0:
+        return []
+    min = float('inf')
+    max = float('-inf')
+    for arg in nums:
+        if float(arg) > max:
+            max = float(arg)
+        if float(arg) < min:
+            min = float(arg)
+    if min == max:
+        res = [1.0 for _ in nums]
+        return res
+    res = [((float(num) - min) / (max - min)) for num in nums]
+    return res
+
+def hybrid_score(bm25_score, semantic_score, alpha=0.5):
+    return alpha * bm25_score + (1 - alpha) * semantic_score

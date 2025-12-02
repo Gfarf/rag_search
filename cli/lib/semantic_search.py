@@ -131,21 +131,31 @@ def fixed_size_chunking_with_overlap(text: str, chunk_size: int, overlap: int) -
     return chunks
 
 def semantic_chunking_with_overlap(text: str, chunk_size: int, overlap: int) -> list[str]:
-    words = re.split(r"(?<=[.!?])\s+", text)
+    text = text.strip()
     chunks = []
+    if text == "":
+        return chunks
+    words = re.split(r"(?<=[.!?])\s+", text)
 
     n_words = len(words)
+    if n_words == 1 and words[-1] not in (".!?"):
+        chunks.append(text)
+        return chunks
     i = 0
     if overlap > chunk_size:
         overlap = chunk_size
     while i < n_words:
         if i == 0:
             chunk_words = words[i : i + chunk_size]
-            chunks.append(" ".join(chunk_words))
-            i += chunk_size
+            step = " ".join(chunk_words).strip()
+            if not step == "":
+                chunks.append(step)
+                i += chunk_size
             continue
         chunk_words = words[i - overlap : i + chunk_size - overlap]
-        chunks.append(" ".join(chunk_words))
+        step = " ".join(chunk_words).strip()
+        if not step == "":
+            chunks.append(step)
         i += chunk_size - overlap
 
     return chunks

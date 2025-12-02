@@ -23,6 +23,7 @@ class InvertedIndex:
         self.term_frequencies = defaultdict(Counter)
     #a dictionary of document IDs to Counter objects.
         self.doc_lengths = defaultdict()
+        self.index_path = CACHE_INDEX
 
     def __add_document(self, doc_id: int, text: str):
         list_text = full_tokenization(text)
@@ -132,9 +133,9 @@ class InvertedIndex:
             scores[key] = total
         sorted_items_desc = sorted(scores.items(), key=lambda item: item[1], reverse=True)
         result = []
-        for i in range(limit):
+        for i in range(min(limit, len(sorted_items_desc))):
             doc_id = sorted_items_desc[i][0]
-            item = (doc_id, self.docmap[doc_id]["title"], float(sorted_items_desc[i][1]))
+            item = [doc_id, self.docmap[doc_id]["title"], float(sorted_items_desc[i][1])]
             result.append(item)
         return result
         

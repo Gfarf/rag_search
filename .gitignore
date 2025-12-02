@@ -15,3 +15,7 @@ cache/
 *.pkl
 docmap.pkl
 index.pkl
+
+# Sensitive info
+*.env
+.env

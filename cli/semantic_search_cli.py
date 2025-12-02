@@ -66,6 +66,8 @@ def main():
         case "semantic_chunk":
             print(f"Semantically chunking {len(args.text)} characters")
             res = ss.semantic_chunking_with_overlap(args.text, args.max_chunk_size, args.overlap)
+            if len(res) == 0:
+                print("1.")
             for i, chunk in enumerate(res):
                 print(f"{i+1}. {chunk}")
         case "embed_chunks":
