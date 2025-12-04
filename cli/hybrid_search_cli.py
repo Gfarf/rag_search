@@ -1,6 +1,7 @@
 import argparse
 import itertools
 import json
+from sentence_transformers import CrossEncoder
 from lib.utils import min_max_normalization
 from lib.hybrid_search import weighted_command, rrf_search_command, print_rrf_search
 from test_gemini import start_llm
@@ -23,7 +24,7 @@ def main() -> None:
     rrf_search_parser.add_argument('--limit', type=int, nargs='?', default=5, help="Tunable number of results")
     rrf_search_parser.add_argument('--k', type=int, nargs='?', default=60, help="Tunable parameter k in rrf weight")
     rrf_search_parser.add_argument("--enhance",type=str,choices=["spell", "rewrite","expand"],help="Query enhancement method")
-    rrf_search_parser.add_argument("--rerank-method",type=str,choices=["individual", "batch"],help="Results enhancement method")
+    rrf_search_parser.add_argument("--rerank-method",type=str,choices=["individual", "batch", "cross_encoder"],help="Results enhancement method")
 
     args = parser.parse_args()
 
@@ -111,6 +112,7 @@ def main() -> None:
                         result["llm_score"] = int(res)
                     results = dict(sorted(results.items(), key=lambda x: x[1]["llm_score"], reverse=True))
                     results = dict(itertools.islice(results.items(), args.limit))
+                    print_rrf_search(results)
                 case "batch":
                     intermediate_results = rrf_search_command(query, args.k, args.limit * 5)
                     res = start_llm(f"""Rank these movies by relevance to the search query.
@@ -130,9 +132,26 @@ def main() -> None:
                     results = {}
                     for movie_id in final:
                         results[movie_id] = intermediate_results[movie_id]
+                    print_rrf_search(results)
+                case "cross_encoder":
+                    intermediate_results = rrf_search_command(query, args.k, args.limit * 5)
+                    pairs = []
+                    for _, idoc in intermediate_results.items():
+                        doc = idoc["document"]
+                        pairs.append([query, f"{doc.get('title', '')} - {doc.get('description', '')}"])
+                    cross_encoder = CrossEncoder("cross-encoder/ms-marco-TinyBERT-L2-v2")
+                    scores = cross_encoder.predict(pairs)
+                    for i, doc in enumerate(pairs):
+                        doc.append(f"score: {scores[i]}")
+                    pairs = pairs[:args.limit]
+                    for i, pair in enumerate(pairs):
+                        print(f"{i+1}. {pair[1][:150]}")
+                        print(f"Score: {pair[2]}")
+                        print()
                 case _:
                     results = rrf_search_command(query, args.k, args.limit)
-            print_rrf_search(results)
+                    print_rrf_search(results)
+            
         case _:
             parser.print_help()
 
