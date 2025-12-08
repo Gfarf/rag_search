@@ -25,6 +25,7 @@ def main() -> None:
     rrf_search_parser.add_argument('--k', type=int, nargs='?', default=60, help="Tunable parameter k in rrf weight")
     rrf_search_parser.add_argument("--enhance",type=str,choices=["spell", "rewrite","expand"],help="Query enhancement method")
     rrf_search_parser.add_argument("--rerank-method",type=str,choices=["individual", "batch", "cross_encoder"],help="Results enhancement method")
+    rrf_search_parser.add_argument("--evaluate",action='store_true',help="Query evaluation by LLM")
 
     args = parser.parse_args()
 
@@ -93,6 +94,11 @@ def main() -> None:
             match args.rerank_method:
                 case "individual":
                     results = rrf_search_command(query, args.k, args.limit * 5)
+                    print(f"""
+Original results: {print_rrf_search(results)}
+
+Individual rerank results:
+""")
                     for _, result in results.items():
                         doc = result["document"]
                         res = start_llm(f"""Rate how well this movie matches the search query.
@@ -112,9 +118,13 @@ def main() -> None:
                         result["llm_score"] = int(res)
                     results = dict(sorted(results.items(), key=lambda x: x[1]["llm_score"], reverse=True))
                     results = dict(itertools.islice(results.items(), args.limit))
-                    print_rrf_search(results)
+                    printed_results = print_rrf_search(results)
                 case "batch":
                     intermediate_results = rrf_search_command(query, args.k, args.limit * 5)
+                    print(f"""
+Original results: {print_rrf_search(intermediate_results)}
+Batch rerank results:
+""")
                     res = start_llm(f"""Rank these movies by relevance to the search query.
 
                         Query: "{query}"
@@ -132,9 +142,14 @@ def main() -> None:
                     results = {}
                     for movie_id in final:
                         results[movie_id] = intermediate_results[movie_id]
-                    print_rrf_search(results)
+                    printed_results = print_rrf_search(results)
                 case "cross_encoder":
                     intermediate_results = rrf_search_command(query, args.k, args.limit * 5)
+                    print(f"""
+Original results: {print_rrf_search(intermediate_results)}
+
+Cross Encoder rerank results:
+""")
                     pairs = []
                     for _, idoc in intermediate_results.items():
                         doc = idoc["document"]
@@ -150,8 +165,37 @@ def main() -> None:
                         print()
                 case _:
                     results = rrf_search_command(query, args.k, args.limit)
-                    print_rrf_search(results)
-            
+                    printed_results = print_rrf_search(results)
+            if args.evaluate:
+                joined_results = []
+                for l in printed_results:
+                    joined_results.append("-".join(l))
+                final_results = chr(10).join(joined_results)
+                res = start_llm(f"""Rate how relevant each result is to this query on a 0-3 scale:
+
+Query: "{query}"
+
+Results:
+{final_results}
+
+Scale:
+- 3: Highly relevant
+- 2: Relevant
+- 1: Marginally relevant
+- 0: Not relevant
+
+Do NOT give any numbers out than 0, 1, 2, or 3.
+
+Return ONLY the scores in the same order you were given the documents. Return a valid JSON list, nothing else. For example:
+
+[2, 0, 3, 2, 0, 1]""")
+                parsed = json.loads(res.strip("`json"))
+                count = 0
+                for _, doc in results.items():
+                    doc["llm_evaluation"] = parsed[count]
+                    print(f"{count+1}. {doc["document"]["title"]}: {doc["llm_evaluation"]}/3")
+                    count += 1
+                                                                
         case _:
             parser.print_help()
 

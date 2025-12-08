@@ -84,6 +84,7 @@ def rrf_search_command(query, k, limit):
 
 def print_rrf_search(res):      
     count = 1
+    volta = []
     for _, item in res.items():
         print(f'{count}. {item["document"]["title"]}')
         print(f"RRF Score: {item["rrf_score"]:.3f}")
@@ -91,7 +92,11 @@ def print_rrf_search(res):
         print(f"LLM Score: {item.get("llm_score", "")}")
         print(item["document"]["description"][:100])
         print()
+        intermediario = [f"Rank {count}", item["document"]["title"], item["document"]["description"][:100]]
         count += 1
+        volta.append(intermediario)
+        
+    return volta
 
 def rrf_score(rank, k=60):
     return 1 / (k + rank)
